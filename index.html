@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>レーダーチャート</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FFF8F0;
+    --card: #FFFFFF;
+    --pop1: #FF6B6B;
+    --pop2: #FFD93D;
+    --pop3: #6BCB77;
+    --pop4: #4D96FF;
+    --pop5: #FF6BD6;
+    --pop6: #FF9A3C;
+    --text: #2D2D2D;
+    --text-muted: #999;
+    --border: #E8E0D8;
+    --shadow-pop: 4px 4px 0px #2D2D2D;
+    --radius: 18px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+background: var(–bg);
+background-image:
+radial-gradient(circle at 10% 20%, #FFD93D22 0%, transparent 40%),
+radial-gradient(circle at 90% 80%, #FF6BD622 0%, transparent 40%),
+radial-gradient(circle at 80% 10%, #6BCB7722 0%, transparent 35%);
+color: var(–text);
+font-family: ‘Nunito’, ‘Noto Sans JP’, sans-serif;
+min-height: 100vh;
+display: flex;
+flex-direction: column;
+align-items: center;
+padding: 14px 12px 40px;
+}
+
+/* ── TITLE ── */
+.title-section {
+width: 100%;
+max-width: 480px;
+text-align: center;
+margin-bottom: 10px;
+animation: popIn .5s cubic-bezier(.34,1.56,.64,1) both;
+}
+.title-badge {
+display: inline-block;
+background: var(–pop4);
+color: #fff;
+font-size: 10px;
+font-weight: 800;
+letter-spacing: 2px;
+text-transform: uppercase;
+border-radius: 20px;
+padding: 3px 12px;
+margin-bottom: 6px;
+box-shadow: 2px 2px 0 #2D2D2D;
+}
+/* Title input: white bg so text is always visible */
+#chart-title {
+background: #FFFFFF;
+border: 2.5px solid var(–text);
+border-radius: 10px;
+color: var(–text);
+font-family: ‘Nunito’, ‘Noto Sans JP’, sans-serif;
+font-size: clamp(16px, 4.5vw, 24px);
+font-weight: 900;
+text-align: center;
+width: 100%;
+max-width: 400px;
+padding: 6px 14px;
+outline: none;
+box-shadow: 2px 2px 0 var(–text);
+transition: border-color .2s, box-shadow .2s;
+}
+#chart-title:focus {
+border-color: var(–pop4);
+box-shadow: 2px 2px 0 var(–pop4);
+}
+
+/* ── MAIN CARD ── */
+.main-card {
+background: var(–card);
+border: 2.5px solid var(–text);
+border-radius: var(–radius);
+box-shadow: var(–shadow-pop);
+width: 100%;
+max-width: 480px;
+padding: 10px 10px 10px;
+margin-bottom: 10px;
+animation: popIn .5s .1s cubic-bezier(.34,1.56,.64,1) both;
+opacity: 0;
+animation-fill-mode: forwards;
+}
+.chart-area {
+display: flex;
+justify-content: center;
+align-items: center;
+}
+#radar-svg {
+display: block;
+overflow: visible;
+width: 100%;
+max-width: 340px;
+height: auto;
+}
+
+/* ── STATS ── */
+.stats-inline {
+display: flex;
+gap: 8px;
+justify-content: center;
+margin-top: 8px;
+}
+.stat-pill {
+flex: 1;
+max-width: 160px;
+background: var(–bg);
+border: 2px solid var(–text);
+border-radius: 30px;
+padding: 5px 14px;
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 4px;
+box-shadow: 2px 2px 0 var(–text);
+}
+.stat-pill-label { font-size: 10px; font-weight: 800; color: var(–text-muted); letter-spacing: 1px; white-space: nowrap; }
+.stat-pill-val   { font-size: 22px; font-weight: 900; line-height: 1; }
+.stat-pill-unit  { font-size: 10px; font-weight: 700; color: var(–text-muted); }
+#total-val { color: var(–pop1); }
+#avg-val   { color: var(–pop4); }
+
+/* ── BOTTOM CONTROLS ── */
+.bottom-section {
+width: 100%;
+max-width: 480px;
+animation: popIn .5s .2s cubic-bezier(.34,1.56,.64,1) both;
+opacity: 0;
+animation-fill-mode: forwards;
+}
+.controls-bar {
+display: flex;
+align-items: center;
+gap: 6px;
+margin-bottom: 10px;
+flex-wrap: wrap;
+}
+.axis-count-label { font-size: 11px; font-weight: 800; color: var(–text-muted); letter-spacing: 1px; }
+.axis-btn {
+width: 34px; height: 34px;
+border-radius: 10px;
+border: 2px solid var(–text);
+background: var(–card);
+color: var(–text);
+font-family: ‘Nunito’, sans-serif;
+font-size: 15px; font-weight: 900;
+cursor: pointer;
+transition: all .15s;
+box-shadow: 2px 2px 0 var(–text);
+display: flex; align-items: center; justify-content: center;
+}
+.axis-btn.active { background: var(–pop4); color: #fff; }
+.axis-btn:hover:not(.active) { background: var(–pop2); }
+
+/* image & reset buttons */
+.action-btn {
+display: flex;
+align-items: center;
+gap: 5px;
+border: 2px solid var(–text);
+border-radius: 10px;
+padding: 5px 12px;
+font-family: ‘Nunito’, sans-serif;
+font-size: 12px; font-weight: 800;
+cursor: pointer;
+transition: all .15s;
+white-space: nowrap;
+}
+.btn-image {
+background: var(–pop3);
+color: var(–text);
+box-shadow: 2px 2px 0 var(–text);
+margin-left: auto;
+}
+.btn-image:hover  { background: #4fc75a; transform:translate(-1px,-1px); box-shadow:3px 3px 0 var(–text); }
+.btn-image:active { transform:translate(1px,1px); box-shadow:1px 1px 0 var(–text); }
+
+/* axes list */
+.axes-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.axis-row {
+background: var(–card);
+border: 2px solid var(–text);
+border-radius: 12px;
+padding: 6px 10px;
+display: flex; align-items: center; gap: 8px;
+box-shadow: 2px 2px 0 var(–border);
+}
+.axis-dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(–text); flex-shrink: 0; }
+.axis-label-input {
+flex: 1;
+background: transparent; border: none;
+color: var(–text);
+font-family: ‘Nunito’, ‘Noto Sans JP’, sans-serif;
+font-size: 13px; font-weight: 700;
+outline: none; min-width: 0;
+}
+.axis-label-input::placeholder { color: var(–text-muted); }
+.score-stepper { display: flex; align-items: center; gap: 3px; }
+.step-btn {
+width: 24px; height: 24px;
+border-radius: 7px; border: 2px solid var(–text);
+background: var(–bg); font-size: 15px; font-weight: 900; line-height: 1;
+cursor: pointer; display: flex; align-items: center; justify-content: center;
+flex-shrink: 0; transition: background .12s; user-select: none;
+}
+.step-btn:hover { background: var(–pop2); }
+.score-display { width: 28px; text-align: center; font-family: ‘Nunito’, sans-serif; font-size: 16px; font-weight: 900; }
+.score-unit-sm { font-size: 10px; font-weight: 700; color: var(–text-muted); }
+
+/* comment field */
+.comment-wrap {
+margin-top: 10px;
+padding: 0 2px;
+}
+#chart-comment {
+width: 100%;
+background: var(–bg);
+border: 2px solid var(–border);
+border-radius: 10px;
+color: var(–text);
+font-family: ‘Nunito’, ‘Noto Sans JP’, sans-serif;
+font-size: 12px;
+font-weight: 600;
+padding: 8px 12px;
+resize: none;
+outline: none;
+transition: border-color .2s;
+line-height: 1.5;
+}
+#chart-comment:focus { border-color: var(–pop4); }
+#chart-comment::placeholder { color: var(–text-muted); }
+
+/* reset button — full width, bottom */
+.btn-reset {
+width: 100%;
+background: #fff;
+color: var(–pop1);
+border: 2px solid var(–pop1);
+border-radius: 12px;
+padding: 10px;
+font-family: ‘Nunito’, ‘Noto Sans JP’, sans-serif;
+font-size: 14px; font-weight: 800;
+cursor: pointer;
+box-shadow: 2px 2px 0 var(–pop1);
+transition: all .15s;
+letter-spacing: 1px;
+}
+.btn-reset:hover  { background: #fff0f0; transform:translate(-1px,-1px); box-shadow:3px 3px 0 var(–pop1); }
+.btn-reset:active { transform:translate(1px,1px); box-shadow:1px 1px 0 var(–pop1); }
+
+/* SVG */
+.grid-poly-even { fill: #F0EDFF; stroke: none; }
+.grid-poly-odd  { fill: #E8E4FF; stroke: none; }
+.grid-stroke { fill: none; stroke: rgba(0,0,0,0.10); stroke-width: 1.2; }
+.axis-line { stroke: rgba(0,0,0,0.10); stroke-width: 1.2; }
+.data-poly { transition: d .35s cubic-bezier(.34,1.2,.64,1); }
+.data-vertex { stroke: #fff; stroke-width: 2.5; cursor: grab; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2)); }
+.data-vertex:active { cursor: grabbing; }
+.ring-label {
+font-family: ‘Nunito’,sans-serif; font-size: 8px; font-weight: 700;
+fill: rgba(0,0,0,0.28); text-anchor: middle; dominant-baseline: middle; pointer-events: none;
+}
+.axis-label-box { fill: #fff; stroke: rgba(0,0,0,0.12); stroke-width: 1; }
+.axis-label-text {
+font-family: ‘Nunito’,‘Noto Sans JP’,sans-serif;
+font-size: 10px; font-weight: 800; fill: #2D2D2D;
+text-anchor: middle; dominant-baseline: middle; pointer-events: none;
+}
+.drag-hint {
+fill: rgba(0,0,0,0.18); font-family: ‘Nunito’,sans-serif;
+font-size: 8px; font-weight: 700; text-anchor: middle;
+}
+
+@keyframes popIn {
+from { opacity:0; transform:scale(.88) translateY(12px); }
+to   { opacity:1; transform:scale(1) translateY(0); }
+}
+
+/* toast */
+.toast {
+position: fixed; bottom: 24px; left: 50%;
+transform: translateX(-50%) translateY(60px);
+background: var(–text); color: #fff;
+font-size: 13px; font-weight: 700;
+padding: 10px 22px; border-radius: 30px;
+box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+transition: transform .3s cubic-bezier(.34,1.56,.64,1);
+pointer-events: none; z-index: 999;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+
+</head>
+<body>
+
+<!-- TITLE -->
+
+<div class="title-section">
+  <div class="title-badge">📊 Radar Chart</div><br>
+  <input id="chart-title" type="text" value="タイトル" maxlength="24" placeholder="タイトルを入力...">
+</div>
+
+<!-- MAIN CARD -->
+
+<div class="main-card" id="export-target">
+  <div class="chart-area">
+    <svg id="radar-svg" viewBox="-210 -210 420 420"></svg>
+  </div>
+  <div class="stats-inline">
+    <div class="stat-pill">
+      <span class="stat-pill-label">合計</span>
+      <span class="stat-pill-val" id="total-val">0</span>
+      <span class="stat-pill-unit">点</span>
+    </div>
+    <div class="stat-pill">
+      <span class="stat-pill-label">平均</span>
+      <span class="stat-pill-val" id="avg-val">0.0</span>
+      <span class="stat-pill-unit">点</span>
+    </div>
+  </div>
+  <!-- COMMENT FIELD (included in image export) -->
+  <div class="comment-wrap">
+    <textarea id="chart-comment" placeholder="コメントを入力（画像に含まれます）" maxlength="100" rows="2"></textarea>
+  </div>
+</div>
+
+<!-- BOTTOM CONTROLS -->
+
+<div class="bottom-section">
+  <div class="controls-bar">
+    <span class="axis-count-label">要素数</span>
+    <button class="axis-btn" data-n="3">3</button>
+    <button class="axis-btn" data-n="4">4</button>
+    <button class="axis-btn active" data-n="5">5</button>
+    <button class="axis-btn" data-n="6">6</button>
+    <button class="action-btn btn-image" id="save-btn">🖼️ 画像化</button>
+  </div>
+  <div class="axes-list" id="axes-list"></div>
+  <button class="btn-reset" id="reset-btn">↺ リセット</button>
+</div>
+
+<div class="toast" id="toast">🖼️ 画像ページを開きました</div>
+
+<script>
+const SVG_NS='http://www.w3.org/2000/svg';
+const R=160, RINGS=5, LOFF=44;
+const COLORS=['#FF6B6B','#FFD93D','#6BCB77','#4D96FF','#FF6BD6','#FF9A3C'];
+
+// ── DEFAULT STATE ──
+const DEFAULT_AXES = () => [
+  {label:'要素1', score:3},
+  {label:'要素2', score:3},
+  {label:'要素3', score:3},
+  {label:'要素4', score:3},
+  {label:'要素5', score:3},
+  {label:'要素6', score:3},
+];
+const DEFAULT_TITLE  = 'タイトル';
+const DEFAULT_N      = 5;
+
+let numAxes = DEFAULT_N;
+let dragging = null;
+let axes = DEFAULT_AXES();
+
+const angle  = (i,n) => (2*Math.PI*i/n) - Math.PI/2;
+const pt     = (i,n,r) => ({x: r*Math.cos(angle(i,n)), y: r*Math.sin(angle(i,n))});
+const polyPts= (scores,n) => scores.map((s,i)=>{const r=(s/5)*R,p=pt(i,n,r);return`${p.x},${p.y}`;}).join(' ');
+
+function buildChart() {
+  const svg=document.getElementById('radar-svg');
+  svg.innerHTML='';
+  const n=numAxes, scores=axes.slice(0,n).map(a=>a.score);
+
+  // defs
+  const defs=document.createElementNS(SVG_NS,'defs');
+  const grad=document.createElementNS(SVG_NS,'radialGradient');
+  grad.id='cg';
+  [[0,'#4D96FF',.45],[100,'#FF6BD6',.25]].forEach(([off,col,op])=>{
+    const s=document.createElementNS(SVG_NS,'stop');
+    s.setAttribute('offset',off+'%');s.setAttribute('stop-color',col);s.setAttribute('stop-opacity',op);
+    grad.appendChild(s);
+  });
+  defs.appendChild(grad);svg.appendChild(defs);
+
+  // rings
+  for(let ring=RINGS;ring>=1;ring--){
+    const r=(ring/RINGS)*R;
+    const pts=Array.from({length:n},(_,i)=>pt(i,n,r)).map(p=>`${p.x},${p.y}`).join(' ');
+    const bg=document.createElementNS(SVG_NS,'polygon');
+    bg.setAttribute('points',pts);
+    bg.setAttribute('class',ring%2===0?'grid-poly-even':'grid-poly-odd');
+    svg.appendChild(bg);
+    const gs=document.createElementNS(SVG_NS,'polygon');
+    gs.setAttribute('points',pts);gs.setAttribute('class','grid-stroke');
+    svg.appendChild(gs);
+    const lp=pt(0,n,r);
+    const rl=document.createElementNS(SVG_NS,'text');
+    rl.setAttribute('class','ring-label');
+    rl.setAttribute('x',lp.x+6);rl.setAttribute('y',lp.y-5);
+    rl.textContent=ring+'点';svg.appendChild(rl);
+  }
+
+  // axis lines
+  for(let i=0;i<n;i++){
+    const p=pt(i,n,R);
+    const l=document.createElementNS(SVG_NS,'line');
+    l.setAttribute('class','axis-line');
+    l.setAttribute('x1',0);l.setAttribute('y1',0);l.setAttribute('x2',p.x);l.setAttribute('y2',p.y);
+    svg.appendChild(l);
+  }
+
+  // data polygon
+  const poly=document.createElementNS(SVG_NS,'polygon');
+  poly.id='data-poly';poly.setAttribute('class','data-poly');
+  poly.setAttribute('points',polyPts(scores,n));
+  poly.setAttribute('fill','url(#cg)');
+  poly.setAttribute('stroke','#4D96FF');poly.setAttribute('stroke-width','2.5');
+  poly.setAttribute('stroke-linejoin','round');
+  poly.style.filter='drop-shadow(0 2px 8px rgba(77,150,255,0.30))';
+  svg.appendChild(poly);
+
+  // vertices
+  scores.forEach((s,i)=>{
+    const r=(s/5)*R,p=pt(i,n,r);
+    const c=document.createElementNS(SVG_NS,'circle');
+    c.setAttribute('class','data-vertex');
+    c.setAttribute('cx',p.x);c.setAttribute('cy',p.y);c.setAttribute('r',7);
+    c.setAttribute('fill',COLORS[i%COLORS.length]);
+    c.setAttribute('data-idx',i);
+    c.addEventListener('mousedown',startDrag);
+    c.addEventListener('touchstart',startTouchDrag,{passive:false});
+    svg.appendChild(c);
+  });
+
+  // axis labels
+  axes.slice(0,n).forEach((ax,i)=>{
+    const p=pt(i,n,R+LOFF);
+    const label=(ax.label||`要素${i+1}`).slice(0,10);
+    const cw=10,bh=18,pad=7;
+    const bw=label.length*cw+pad*2;
+    const rect=document.createElementNS(SVG_NS,'rect');
+    rect.setAttribute('class','axis-label-box');
+    rect.setAttribute('x',p.x-bw/2);rect.setAttribute('y',p.y-bh/2);
+    rect.setAttribute('width',bw);rect.setAttribute('height',bh);
+    rect.setAttribute('rx',8);rect.setAttribute('ry',8);
+    svg.appendChild(rect);
+    const t=document.createElementNS(SVG_NS,'text');
+    t.setAttribute('class','axis-label-text');
+    t.setAttribute('x',p.x);t.setAttribute('y',p.y+1);
+    t.textContent=label;svg.appendChild(t);
+  });
+
+  const hint=document.createElementNS(SVG_NS,'text');
+  hint.setAttribute('class','drag-hint');hint.setAttribute('x',0);hint.setAttribute('y',R+20);
+  hint.textContent='● をドラッグして点数変更';svg.appendChild(hint);
+
+  updateStats();
+  buildInputs();
+}
+
+// ── DRAG ──
+function svgCoords(e,svg){
+  const p=svg.createSVGPoint();
+  if(e.touches){p.x=e.touches[0].clientX;p.y=e.touches[0].clientY;}
+  else{p.x=e.clientX;p.y=e.clientY;}
+  return p.matrixTransform(svg.getScreenCTM().inverse());
+}
+function startDrag(e){
+  e.preventDefault();dragging=parseInt(e.target.getAttribute('data-idx'));
+  const svg=document.getElementById('radar-svg');
+  svg.addEventListener('mousemove',onDrag);
+  svg.addEventListener('mouseup',stopDrag);
+  document.addEventListener('mouseup',stopDrag);
+}
+function startTouchDrag(e){
+  e.preventDefault();dragging=parseInt(e.target.getAttribute('data-idx'));
+  const svg=document.getElementById('radar-svg');
+  svg.addEventListener('touchmove',onDrag,{passive:false});
+  svg.addEventListener('touchend',stopDrag);
+}
+function onDrag(e){
+  if(dragging===null)return;e.preventDefault();
+  const svg=document.getElementById('radar-svg');
+  const coords=svgCoords(e,svg);
+  const i=dragging,n=numAxes,a=angle(i,n);
+  let dist=coords.x*Math.cos(a)+coords.y*Math.sin(a);
+  dist=Math.max(0,Math.min(R,dist));
+  const score=Math.round((dist/R)*5);
+  axes[i].score=score;
+  document.getElementById('data-poly').setAttribute('points',polyPts(axes.slice(0,n).map(a=>a.score),n));
+  const r2=(score/5)*R;
+  const verts=document.getElementById('radar-svg').querySelectorAll('.data-vertex');
+  verts[i]?.setAttribute('cx',r2*Math.cos(a));
+  verts[i]?.setAttribute('cy',r2*Math.sin(a));
+  const disps=document.querySelectorAll('.score-display');
+  if(disps[i])disps[i].textContent=score;
+  updateStats();
+}
+function stopDrag(){
+  dragging=null;
+  const svg=document.getElementById('radar-svg');
+  svg.removeEventListener('mousemove',onDrag);svg.removeEventListener('mouseup',stopDrag);
+  svg.removeEventListener('touchmove',onDrag);svg.removeEventListener('touchend',stopDrag);
+  document.removeEventListener('mouseup',stopDrag);
+}
+
+function updatePolygon(){
+  const n=numAxes,scores=axes.slice(0,n).map(a=>a.score);
+  const poly=document.getElementById('data-poly');if(!poly)return;
+  poly.setAttribute('points',polyPts(scores,n));
+  const verts=document.getElementById('radar-svg').querySelectorAll('.data-vertex');
+  scores.forEach((s,i)=>{
+    const r=(s/5)*R,p=pt(i,n,r);
+    verts[i]?.setAttribute('cx',p.x);verts[i]?.setAttribute('cy',p.y);
+  });
+}
+
+function updateStats(){
+  const scores=axes.slice(0,numAxes).map(a=>a.score);
+  const total=scores.reduce((a,b)=>a+b,0);
+  document.getElementById('total-val').textContent=total;
+  document.getElementById('avg-val').textContent=(total/numAxes).toFixed(1);
+}
+
+function buildInputs(){
+  const list=document.getElementById('axes-list');list.innerHTML='';
+  axes.slice(0,numAxes).forEach((ax,i)=>{
+    const row=document.createElement('div');row.className='axis-row';
+    const dot=document.createElement('div');dot.className='axis-dot';
+    dot.style.background=COLORS[i%COLORS.length];
+    const lbl=document.createElement('input');
+    lbl.className='axis-label-input';lbl.type='text';lbl.maxLength=10;
+    lbl.placeholder=`要素${i+1}`;lbl.value=ax.label;
+    lbl.addEventListener('input',()=>{axes[i].label=lbl.value;buildChart();});
+    const stepper=document.createElement('div');stepper.className='score-stepper';
+    const minus=document.createElement('button');minus.className='step-btn';minus.textContent='−';
+    const disp=document.createElement('span');disp.className='score-display';disp.textContent=ax.score;
+    const plus=document.createElement('button');plus.className='step-btn';plus.textContent='＋';
+    minus.addEventListener('click',()=>{axes[i].score=Math.max(0,axes[i].score-1);disp.textContent=axes[i].score;updatePolygon();updateStats();});
+    plus.addEventListener('click',()=>{axes[i].score=Math.min(5,axes[i].score+1);disp.textContent=axes[i].score;updatePolygon();updateStats();});
+    const unit=document.createElement('span');unit.className='score-unit-sm';unit.textContent='点';
+    stepper.appendChild(minus);stepper.appendChild(disp);stepper.appendChild(plus);
+    row.appendChild(dot);row.appendChild(lbl);row.appendChild(stepper);row.appendChild(unit);
+    list.appendChild(row);
+  });
+}
+
+// ── AXIS COUNT ──
+document.querySelectorAll('.axis-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.axis-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    numAxes=parseInt(btn.getAttribute('data-n'));
+    while(axes.length<numAxes)axes.push({label:`要素${axes.length+1}`,score:3});
+    buildChart();
+  });
+});
+
+// ── RESET ──
+document.getElementById('reset-btn').addEventListener('click',()=>{
+  if(!confirm('すべて初期値にリセットしますか？'))return;
+  numAxes=DEFAULT_N;
+  axes=DEFAULT_AXES();
+  document.getElementById('chart-title').value=DEFAULT_TITLE;
+  document.getElementById('chart-comment').value='';
+  document.querySelectorAll('.axis-btn').forEach(b=>{
+    b.classList.toggle('active', parseInt(b.getAttribute('data-n'))===DEFAULT_N);
+  });
+  buildChart();
+});
+
+// ── IMAGE EXPORT (SVG→Canvas→new tab) ──
+document.getElementById('save-btn').addEventListener('click',()=>{
+  const titleText  = document.getElementById('chart-title').value  || 'タイトル';
+  const commentText= document.getElementById('chart-comment').value.trim();
+
+  // canvas height grows when comment exists
+  const hasComment = commentText.length > 0;
+  const commentBlockH = hasComment ? 60 : 0;
+  const W=600, H=520+commentBlockH, DPR=2;
+  const canvas=document.createElement('canvas');
+  canvas.width=W*DPR;canvas.height=H*DPR;
+  const ctx=canvas.getContext('2d');ctx.scale(DPR,DPR);
+
+  // BG
+  ctx.fillStyle='#FFF8F0';ctx.fillRect(0,0,W,H);
+  // dot pattern
+  ctx.fillStyle='rgba(77,150,255,0.07)';
+  for(let x=24;x<W;x+=32)for(let y=24;y<H;y+=32){ctx.beginPath();ctx.arc(x,y,2,0,Math.PI*2);ctx.fill();}
+
+  // badge
+  const badgeText='📊 RADAR CHART';
+  ctx.font='bold 11px "Nunito",sans-serif';
+  const bw=ctx.measureText(badgeText).width+24;
+  ctx.fillStyle='#4D96FF';
+  ctx.beginPath();ctx.roundRect(W/2-bw/2,16,bw,22,11);ctx.fill();
+  ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(badgeText,W/2,31);
+
+  // title
+  ctx.font='bold 26px "Nunito","Noto Sans JP",sans-serif';
+  ctx.fillStyle='#2D2D2D';ctx.textAlign='center';
+  ctx.fillText(titleText,W/2,68);
+  // title underline
+  ctx.strokeStyle='#2D2D2D';ctx.lineWidth=2.5;
+  const tw=ctx.measureText(titleText).width;
+  ctx.beginPath();ctx.moveTo(W/2-tw/2,76);ctx.lineTo(W/2+tw/2,76);ctx.stroke();
+
+  // render SVG
+  const svgEl=document.getElementById('radar-svg');
+  const svgData=new XMLSerializer().serializeToString(svgEl);
+  const blob=new Blob([svgData],{type:'image/svg+xml;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const img=new Image();
+  img.onload=()=>{
+    const cs=370,cx=(W-cs)/2;
+    ctx.drawImage(img,cx,84,cs,cs);
+    URL.revokeObjectURL(url);
+
+    // stats pills
+    const sy=466,pw=130,ph=38,gap=12;
+    const tx=W/2-pw-gap/2,ax2=W/2+gap/2;
+
+    function pill(x,y,w,h,label,val,unit,color){
+      ctx.save();
+      ctx.fillStyle='#fff';ctx.strokeStyle='#2D2D2D';ctx.lineWidth=2;
+      ctx.beginPath();ctx.roundRect(x,y,w,h,h/2);ctx.fill();ctx.stroke();
+      ctx.fillStyle='#999';ctx.font='bold 10px "Nunito",sans-serif';ctx.textAlign='left';
+      ctx.fillText(label,x+14,y+h/2+4);
+      ctx.fillStyle=color;ctx.font='bold 22px "Nunito",sans-serif';ctx.textAlign='right';
+      ctx.fillText(val,x+w-26,y+h/2+7);
+      ctx.fillStyle='#999';ctx.font='bold 10px "Nunito",sans-serif';
+      ctx.fillText(unit,x+w-10,y+h/2+7);
+      ctx.restore();
+    }
+
+    const scores=axes.slice(0,numAxes).map(a=>a.score);
+    const total=scores.reduce((a,b)=>a+b,0);
+    const avg=(total/numAxes).toFixed(1);
+    pill(tx,sy,pw,ph,'合計',total,'点','#FF6B6B');
+    pill(ax2,sy,pw,ph,'平均',avg,'点','#4D96FF');
+
+    // comment block
+    if(hasComment){
+      const cy2=520, cPad=20, cH=commentBlockH-14;
+      const cW=W-60;
+      ctx.save();
+      ctx.fillStyle='#fff';ctx.strokeStyle='#E8E0D8';ctx.lineWidth=2;
+      ctx.beginPath();ctx.roundRect(30,cy2,cW,cH,10);ctx.fill();ctx.stroke();
+      // comment icon
+      ctx.font='12px sans-serif';ctx.textAlign='left';
+      ctx.fillText('💬',30+cPad-2,cy2+cH/2+5);
+      // text (wrap long lines)
+      ctx.fillStyle='#2D2D2D';
+      ctx.font='600 13px "Nunito","Noto Sans JP",sans-serif';
+      ctx.textAlign='left';
+      const maxW=cW-cPad*2-22;
+      // simple word wrap
+      let line='', lines=[];
+      for(const ch of commentText){
+        const test=line+ch;
+        if(ctx.measureText(test).width>maxW){lines.push(line);line=ch;}
+        else line=test;
+      }
+      lines.push(line);
+      const lh=17, startY=cy2+cH/2-(lines.length-1)*lh/2+2;
+      lines.forEach((l,i)=>ctx.fillText(l,30+cPad+22,startY+i*lh));
+      ctx.restore();
+    }
+
+    // Open image in new tab
+    const dataUrl=canvas.toDataURL('image/png');
+    const html=`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${titleText}</title>
+<style>
+  body{margin:0;background:#111;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:16px;font-family:sans-serif;}
+  img{max-width:100%;border-radius:16px;box-shadow:0 8px 40px rgba(0,0,0,0.5);}
+  a{display:inline-block;padding:10px 24px;background:#6BCB77;color:#2D2D2D;border-radius:10px;text-decoration:none;font-weight:bold;font-size:14px;border:2px solid #2D2D2D;}
+  a:hover{background:#4fc75a;}
+  p{color:#aaa;font-size:12px;}
+</style></head><body>
+
+<img src="${dataUrl}" alt="${titleText}">
+<a href="${dataUrl}" download="${titleText}.png">💾 画像をダウンロード</a>
+<p>右クリック → 「画像を保存」でも保存できます</p>
+</body></html>`;
+    const newTab=window.open('','_blank');
+    if(newTab){newTab.document.write(html);newTab.document.close();}
+    else{alert('ポップアップがブロックされました。\nブラウザの設定でポップアップを許可してください。');}
+
+```
+// toast
+const toast=document.getElementById('toast');
+toast.classList.add('show');
+setTimeout(()=>toast.classList.remove('show'),2500);
+```
+
+};
+img.src=url;
+});
+
+buildChart();
+</script>
+
+</body>
+</html>
